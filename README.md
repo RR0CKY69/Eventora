@@ -238,6 +238,11 @@ flutter build web
 See [`docs/testing.md`](docs/testing.md) for what the tests cover, integration
 tests on a device, and the manual QA checklist.
 
+## Deployment
+
+- **Vercel (web + API)**: [`docs/deployment-vercel.md`](docs/deployment-vercel.md)
+- **Mobile (Android/iOS)**: [`docs/mobile.md`](docs/mobile.md)
+
 ## GitHub repository
 
 - Repository: https://github.com/RR0CKY69/Eventora

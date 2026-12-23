@@ -19,11 +19,23 @@ Future<void> main(List<String> args) async {
   final api = Router()
     ..get(
       '/health',
-      (Request request) => jsonResponse({
-        'status': 'ok',
-        'service': 'eventora-api',
-        'env': config.appEnv,
-      }),
+      (Request request) async {
+        var database = 'connected';
+        try {
+          await db.query('SELECT 1');
+        } catch (_) {
+          database = 'unavailable';
+        }
+        return jsonResponse(
+          {
+            'status': database == 'connected' ? 'ok' : 'degraded',
+            'service': 'eventora-api',
+            'env': config.appEnv,
+            'database': database,
+          },
+          status: database == 'connected' ? 200 : 503,
+        );
+      },
     )
     ..mount('/auth', AuthRoutes(db: db, jwtSecret: config.jwtSecret).router.call)
     ..mount('/clubs', ClubRoutes(db: db, jwtSecret: config.jwtSecret).router.call)
@@ -35,10 +47,31 @@ Future<void> main(List<String> args) async {
       .addMiddleware(logRequests())
       .addHandler(api.call);
 
+  // Bind all interfaces so container platforms (Vercel, Docker) can reach it.
   final server = await shelf_io.serve(
     handler,
     InternetAddress.anyIPv4,
     config.port,
   );
-  print('Eventora API listening on http://localhost:${server.port}');
+  print('Eventora API listening on port ${server.port}');
+
+  // Graceful shutdown: Vercel sends SIGTERM with a 30 second grace period
+  // when a container function instance scales in.
+  var shuttingDown = false;
+  Future<void> shutdown() async {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    stdout.writeln('Shutting down...');
+    await server.close(force: true);
+    await db.close();
+    exit(0);
+  }
+
+  final signals = <ProcessSignal>[
+    ProcessSignal.sigint,
+    if (!Platform.isWindows) ProcessSignal.sigterm,
+  ];
+  for (final signal in signals) {
+    signal.watch().listen((_) => shutdown());
+  }
 }

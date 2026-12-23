@@ -1,4 +1,7 @@
-# Use latest stable channel SDK.
+# Production image for the Eventora API (Dart Shelf).
+#
+# Runs as a Vercel Container Function (or any OCI host). The server listens
+# on 0.0.0.0 and reads PORT from the environment.
 FROM dart:stable AS build
 
 # Resolve app dependencies.
@@ -16,6 +19,10 @@ FROM scratch
 COPY --from=build /runtime/ /
 COPY --from=build /app/output/bundle/ /app/
 
+# Vercel Container Functions route HTTP traffic to port 80 by default and
+# can override it with the PORT environment variable.
+ENV PORT=80
+EXPOSE 80
+
 # Start server.
-EXPOSE 8080
 CMD ["/app/bin/server"]

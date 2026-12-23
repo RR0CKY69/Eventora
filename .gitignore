@@ -13,6 +13,8 @@
 .packages
 build/
 **/ephemeral/
+# Flutter SDK installed by the Vercel build script
+.flutter-sdk/
 
 # Dart
 .pub-cache/

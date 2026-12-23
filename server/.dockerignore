@@ -1,5 +1,7 @@
 .dockerignore
 Dockerfile
+Dockerfile.*
+vercel.json
 build/
 .dart_tool/
 .git/
@@ -7,3 +9,10 @@ build/
 .gitignore
 .idea/
 .packages
+# Never bake local secrets into an image
+.env
+.env.*
+# Development-only files
+test/
+tool/
+*.md
