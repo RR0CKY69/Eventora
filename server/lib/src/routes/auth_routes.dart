@@ -23,7 +23,9 @@ class AuthRoutes {
       ..post('/register', _register)
       ..post('/login', _login)
       ..get('/me', protected(_me))
-      ..get('/me/rsvps', protected(_myRsvps));
+      ..get('/me/rsvps', protected(_myRsvps))
+      ..get('/me/favorites', protected(_myFavorites))
+      ..get('/me/clubs', protected(_myClubs));
   }
 
   Future<Response> _register(Request request) async {
@@ -113,6 +115,43 @@ class AuthRoutes {
       JOIN clubs c ON c.id = e.club_id
       WHERE r.user_id = @userId AND r.status <> 'cancelled'
       ORDER BY e.starts_at
+      ''',
+      parameters: {'userId': user.id},
+    );
+    return jsonResponse(rowsToJson(rows.map((row) => row.toColumnMap())));
+  }
+
+  Future<Response> _myFavorites(Request request) async {
+    final user = request.authUser;
+    final rows = await db.query(
+      '''
+      SELECT e.id, e.title, e.description, e.category, e.location,
+             e.starts_at, e.ends_at, e.capacity, e.cover_url, e.status,
+             e.club_id, c.name AS club_name,
+             (SELECT count(*)::int FROM rsvps r
+               WHERE r.event_id = e.id AND r.status = 'going') AS going_count
+      FROM favorites f
+      JOIN events e ON e.id = f.event_id
+      JOIN clubs c ON c.id = e.club_id
+      WHERE f.user_id = @userId
+      ORDER BY e.starts_at
+      ''',
+      parameters: {'userId': user.id},
+    );
+    return jsonResponse(rowsToJson(rows.map((row) => row.toColumnMap())));
+  }
+
+  Future<Response> _myClubs(Request request) async {
+    final user = request.authUser;
+    final rows = await db.query(
+      '''
+      SELECT c.id, c.name, c.description, c.logo_url,
+             (SELECT count(*)::int FROM club_follows cf2
+               WHERE cf2.club_id = c.id) AS follower_count
+      FROM club_follows cf
+      JOIN clubs c ON c.id = cf.club_id
+      WHERE cf.user_id = @userId
+      ORDER BY c.name
       ''',
       parameters: {'userId': user.id},
     );

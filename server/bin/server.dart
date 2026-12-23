@@ -26,7 +26,7 @@ Future<void> main(List<String> args) async {
       }),
     )
     ..mount('/auth', AuthRoutes(db: db, jwtSecret: config.jwtSecret).router.call)
-    ..mount('/clubs', ClubRoutes(db: db).router.call)
+    ..mount('/clubs', ClubRoutes(db: db, jwtSecret: config.jwtSecret).router.call)
     ..mount('/events', EventRoutes(db: db, jwtSecret: config.jwtSecret).router.call);
 
   final handler = Pipeline()

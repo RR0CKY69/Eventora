@@ -14,42 +14,57 @@ Neon.
 Campus life happens in dozens of disconnected places: posters on walls, club
 group chats, mailing lists and word of mouth. Students miss events they would
 have loved, and clubs have no simple way to publish events, see who is coming
-and track who actually showed up. Eventora brings discovery, ticketing and
-attendance into one system.
+and track who actually showed up. Eventora brings discovery, ticketing,
+club communities and attendance into one system.
 
 ## Objectives
 
-- Give students one place to discover, search and RSVP to campus events.
-- Give clubs and organizers a simple way to publish events and measure interest.
+- Give students one place to discover, search, save and RSVP to campus events.
+- Give clubs and organizers a dashboard to publish events and measure interest.
 - Provide QR-based tickets and check-in so attendance is reliable.
 - Demonstrate a production-style full-stack app: Flutter (mobile + web),
   a Dart REST API, JWT authentication and a relational database.
 
 ## Main features
 
-- Email/password authentication with JWT and role-based access
-  (student / organizer / admin)
-- Event discovery: upcoming events with club, date, location and capacity
-- Event details and RSVP ("going", automatic waitlist when an event is full)
-- Personal tickets with a unique QR token per RSVP
-- Check-in endpoint that validates a ticket code for an event
-- Club directory
-- Responsive UI: bottom navigation on mobile, navigation rail on wide screens
-  (the same code running as web and mobile)
+**Students**
+
+- Email/password authentication with JWT and persistent sessions
+- Discover feed: hero banner, category filters, featured events, upcoming list
+- Event details with capacity/availability, RSVP (waitlist when full), cancel
+- Digital QR tickets with check-in status
+- Clubs directory with follow/unfollow and upcoming club events
+- Saved (favorite) events
+- Profile with activity summary, account info and logout
+
+**Organizers**
+
+- Organizer dashboard: events, registrations, checked-in and attendance rate
+- Create / edit / delete events (with confirmation)
+- Attendee list per event
+- QR check-in by ticket code
+- Per-event attendance analytics
+
+**Design**
+
+- Responsive: sidebar on desktop, bottom navigation on phones (with a raised
+  Create action for organizers), navigation rail-free mobile-first screens
+- Reusable design system (colors, typography, cards, chips, badges, skeletons)
+- Subtle motion: card hover lifts, favorite pop, page transitions, skeletons
 
 ## User roles
 
 | Role | Capabilities |
 | --- | --- |
-| Student | Browse events, RSVP/cancel, view tickets |
-| Organizer | Everything a student can do, plus create/manage events and check in attendees (for their club) |
+| Student | Browse events, save favorites, RSVP/cancel, view tickets, follow clubs |
+| Organizer | Everything a student can do, plus manage events of their club, view attendees and check in tickets |
 | Admin | Full access across clubs and events |
 
 ## Technology stack
 
 | Layer | Technology |
 | --- | --- |
-| Client (mobile + web) | Flutter 3.50, Dart 3.14, Riverpod 3, go_router, http |
+| Client (mobile + web) | Flutter 3.50, Dart 3.14, Riverpod 3, go_router, http, qr_flutter |
 | API server | Dart, shelf + shelf_router, JWT (dart_jsonwebtoken), bcrypt |
 | Database | PostgreSQL on [Neon](https://neon.tech) |
 | Tooling | flutter_test, dart test, flutter_lints, lints |
@@ -57,27 +72,26 @@ attendance into one system.
 ## Architecture
 
 ```
-┌─────────────────────────────┐
-│ Flutter client              │
-│ (Android/iOS + web)         │
-│ Riverpod · go_router · http │
-└──────────────┬──────────────┘
-               │ REST/JSON (JWT bearer token)
-┌──────────────▼──────────────┐
-│ Dart API server (shelf)     │
+┌──────────────────────────────┐
+│ Flutter client               │
+│ Android/iOS + web            │
+│ Riverpod · go_router · http  │
+└───────────────┬──────────────┘
+                │ REST/JSON + JWT bearer token
+┌───────────────▼──────────────┐
+│ Dart API server (shelf)      │
 │ auth · events · clubs ·     │
-│ RSVP · check-in             │
-└──────────────┬──────────────┘
-               │ SQL (pooled connection, SSL)
-┌──────────────▼──────────────┐
-│ PostgreSQL (Neon)           │
+│ RSVP · favorites · check-in │
+└───────────────┬──────────────┘
+                │ SQL (pooled, SSL)
+┌───────────────▼──────────────┐
+│ PostgreSQL (Neon)            │
 │ users · clubs · events ·    │
 │ rsvps · favorites · follows │
-└─────────────────────────────┘
+└──────────────────────────────┘
 ```
 
-More detail (data model, endpoints, request flow) is in
-[`docs/architecture.md`](docs/architecture.md).
+More detail in [`docs/architecture.md`](docs/architecture.md).
 
 ## Folder structure
 
@@ -85,32 +99,32 @@ More detail (data model, endpoints, request flow) is in
 Eventora/
 ├── myapp/                  # Flutter client (package: campus_connect)
 │   ├── lib/
-│   │   ├── core/           # api client, router, theme, widgets
-│   │   └── features/       # auth, events, home (screens · providers · models)
+│   │   ├── core/           # api · router · theme · utils · widgets (design system)
+│   │   └── features/       # auth · events · tickets · clubs · saved · profile · organizer
 │   ├── android/  web/  test/
 │   └── pubspec.yaml
 ├── server/                 # Dart API (package: campus_connect_server)
 │   ├── bin/server.dart
-│   ├── lib/src/            # config, db, middleware, routes
+│   ├── lib/src/            # config · db · middleware · routes
 │   ├── test/
 │   ├── .env.example        # template - copy to .env
 │   └── pubspec.yaml
-├── db/                     # schema.sql, seed.sql, README
+├── db/                     # schema.sql · seed.sql · README
 ├── docs/                   # architecture notes
 ├── .gitignore
 └── README.md
 ```
 
 > The Flutter folder is currently named `myapp/` (the package inside is
-> `campus_connect`); it is meant to be renamed to `app/` once no process is
-> locking it.
+> `campus_connect`); it is meant to be renamed to `app/` once no process locks
+> it on Windows.
 
 ## Prerequisites
 
 - Flutter 3.50+ (Dart 3.14+)
 - A Neon account (free tier is enough)
 - Optional: `psql` client, or use the SQL editor in the Neon dashboard
-- Android Studio / emulator or a physical device for the mobile build
+- Android Studio / emulator or a device for the mobile build
 
 ## Local installation
 
@@ -122,7 +136,7 @@ cd Eventora
 ### 1. Neon database configuration
 
 1. Create a project on [Neon](https://neon.tech) and open its dashboard.
-2. Copy the connection string (Connect → Connection string). It looks like:
+2. Copy the connection string (Connect → Connection string):
 
    ```text
    postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
@@ -146,14 +160,14 @@ cd server
 copy .env.example .env
 ```
 
-Edit `server/.env` and fill in:
+Fill in `server/.env`:
 
 ```env
 DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 JWT_SECRET=<a long random string>
 ```
 
-Then run:
+Then:
 
 ```powershell
 dart pub get
@@ -175,8 +189,7 @@ flutter run -d chrome --web-port=3000
 flutter run
 ```
 
-When running on the Android emulator, the host machine is reachable at
-`10.0.2.2`:
+Android emulator (host machine is `10.0.2.2`):
 
 ```powershell
 flutter run --dart-define=API_URL=http://10.0.2.2:8080
@@ -209,7 +222,8 @@ flutter build web
 ## Roadmap
 
 - [x] Sprint 1 - foundation: auth, events, RSVP/tickets, responsive shell
-- [ ] Sprint 2 - organizer dashboard (create/edit events) on web
-- [ ] Sprint 3 - QR tickets (mobile) + check-in scanner (web)
-- [ ] Sprint 4 - clubs, favorites, analytics, notifications
+- [x] Sprint 2 - organizer dashboard, event CRUD, favorites, club follows,
+      full Eventora UI redesign (web + mobile)
+- [ ] Sprint 3 - camera QR scanning, push notifications, richer analytics
+- [ ] Sprint 4 - club pages with members, event comments, search improvements
 - [ ] Sprint 5 - tests, report and demo polish

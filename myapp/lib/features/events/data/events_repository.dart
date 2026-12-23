@@ -34,4 +34,19 @@ class EventsRepository {
         .map((item) => Ticket.fromJson(item as Map<String, dynamic>))
         .toList();
   }
+
+  Future<List<Event>> favorites() async {
+    final json = await _api.get('/auth/me/favorites');
+    return (json as List<dynamic>)
+        .map((item) => Event.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> setFavorite(String eventId, {required bool favorite}) async {
+    if (favorite) {
+      await _api.put('/events/$eventId/favorite');
+    } else {
+      await _api.delete('/events/$eventId/favorite');
+    }
+  }
 }

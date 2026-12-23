@@ -11,6 +11,7 @@ class Event {
     this.endsAt,
     this.capacity,
     this.coverUrl,
+    this.checkedInCount = 0,
     this.status = 'published',
   });
 
@@ -28,6 +29,7 @@ class Event {
         coverUrl: json['cover_url'] as String?,
         clubName: json['club_name'] as String? ?? '',
         goingCount: json['going_count'] as int? ?? 0,
+        checkedInCount: json['checked_in_count'] as int? ?? 0,
         status: json['status'] as String? ?? 'published',
       );
 
@@ -42,6 +44,7 @@ class Event {
   final String? coverUrl;
   final String clubName;
   final int goingCount;
+  final int checkedInCount;
   final String status;
 
   bool get isFull => capacity != null && goingCount >= capacity!;

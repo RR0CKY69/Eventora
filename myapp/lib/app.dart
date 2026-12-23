@@ -14,7 +14,6 @@ class CampusConnectApp extends ConsumerWidget {
       title: 'Eventora',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
       routerConfig: router,
     );
   }
