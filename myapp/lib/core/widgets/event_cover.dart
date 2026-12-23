@@ -26,7 +26,7 @@ class EventCover extends StatelessWidget {
       child = Image.network(
         url,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _Poster(event: event),
+        errorBuilder: (_, _, _) => CategoryPoster(category: event.category),
         loadingBuilder: (context, image, progress) {
           if (progress == null) return image;
           return const ColoredBox(
@@ -36,7 +36,7 @@ class EventCover extends StatelessWidget {
         },
       );
     } else {
-      child = _Poster(event: event);
+      child = CategoryPoster(category: event.category);
     }
 
     return ClipRRect(
@@ -46,65 +46,71 @@ class EventCover extends StatelessWidget {
   }
 }
 
-class _Poster extends StatelessWidget {
-  const _Poster({required this.event});
+/// Decorative poster used when an event has no cover image (and on tickets).
+class CategoryPoster extends StatelessWidget {
+  const CategoryPoster({super.key, required this.category, this.height});
 
-  final Event event;
+  final String category;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
-    final style = CategoryStyle.of(event.category);
+    final style = CategoryStyle.of(category);
     final accent = Color.lerp(style.color, AppColors.navy, 0.35)!;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navy, accent],
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.navy, accent],
+          ),
         ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -50,
-            top: -60,
-            child: _Glow(
-              color: style.color.withValues(alpha: 0.45),
-              size: 220,
-            ),
-          ),
-          Positioned(
-            left: -60,
-            bottom: -80,
-            child: _Glow(
-              color: AppColors.secondary.withValues(alpha: 0.35),
-              size: 240,
-            ),
-          ),
-          Positioned(
-            right: 20,
-            bottom: 14,
-            child: Icon(
-              style.icon,
-              size: 72,
-              color: Colors.white.withValues(alpha: 0.14),
-            ),
-          ),
-          Positioned(
-            left: 16,
-            top: 14,
-            child: Text(
-              style.label.toUpperCase(),
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.75),
-                letterSpacing: 2,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
+        child: Stack(
+          children: [
+            Positioned(
+              right: -50,
+              top: -60,
+              child: _Glow(
+                color: style.color.withValues(alpha: 0.45),
+                size: 220,
               ),
             ),
-          ),
-        ],
+            Positioned(
+              left: -60,
+              bottom: -80,
+              child: _Glow(
+                color: AppColors.secondary.withValues(alpha: 0.35),
+                size: 240,
+              ),
+            ),
+            Positioned(
+              right: 20,
+              bottom: 14,
+              child: Icon(
+                style.icon,
+                size: 72,
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              top: 14,
+              child: Text(
+                style.label.toUpperCase(),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.75),
+                  letterSpacing: 2,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

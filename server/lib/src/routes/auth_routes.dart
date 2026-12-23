@@ -109,6 +109,7 @@ class AuthRoutes {
       '''
       SELECT r.id, r.status, r.qr_token, r.checked_in_at, r.created_at,
              e.id AS event_id, e.title, e.starts_at, e.ends_at, e.location,
+             e.category, e.cover_url,
              c.name AS club_name
       FROM rsvps r
       JOIN events e ON e.id = r.event_id

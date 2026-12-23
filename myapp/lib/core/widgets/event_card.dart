@@ -118,9 +118,13 @@ class _EventCardState extends State<EventCard> {
                             color: AppColors.textSecondary,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            '${formatShortDate(event.startsAt)} · ${formatTime(event.startsAt)}',
-                            style: theme.textTheme.bodySmall,
+                          Flexible(
+                            child: Text(
+                              '${formatShortDate(event.startsAt)} · ${formatTime(event.startsAt)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
                           ),
                         ],
                       ),
@@ -143,21 +147,28 @@ class _EventCardState extends State<EventCard> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           CategoryBadge(category: event.category),
-                          const Spacer(),
-                          const Icon(
-                            Icons.people_outline_rounded,
-                            size: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${event.goingCount} going',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.people_outline_rounded,
+                                size: 14,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${event.goingCount} going',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

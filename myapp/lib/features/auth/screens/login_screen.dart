@@ -130,8 +130,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onPressed: _submit,
             ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   "Don't have an account?",

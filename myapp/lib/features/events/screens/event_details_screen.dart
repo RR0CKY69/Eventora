@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -455,8 +456,23 @@ class _SideCard extends StatelessWidget {
               expand: true,
               onPressed: onFavorite,
             ),
+            const SizedBox(height: 4),
+            TextButton.icon(
+              onPressed: () => _share(context),
+              icon: const Icon(Icons.share_outlined, size: 16),
+              label: const Text('Share event'),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _share(BuildContext context) async {
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'Check out "${event.title}" by ${event.clubName} on Eventora!\n'
+            '${formatEventDate(event.startsAt)} · ${event.location}',
       ),
     );
   }

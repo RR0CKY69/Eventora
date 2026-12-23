@@ -1,4 +1,6 @@
 import 'package:campus_connect/app.dart';
+import 'package:campus_connect/core/storage/token_storage.dart';
+import 'package:campus_connect/features/auth/models/user.dart';
 import 'package:campus_connect/features/auth/providers/auth_providers.dart';
 import 'package:campus_connect/features/clubs/providers/clubs_providers.dart';
 import 'package:campus_connect/features/events/models/event.dart';
@@ -29,18 +31,24 @@ Future<void> _pumpApp(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  SharedPreferences.setMockInitialValues({
-    'onboarding_seen': true,
-    'auth_token': 'test-token',
-    'auth_user':
-        '{"id":"11111111-1111-4111-8111-111111111111","name":"Tess Tester","email":"tess@campus.edu","role":"$role"}',
-  });
+  SharedPreferences.setMockInitialValues({'onboarding_seen': true});
   final prefs = await SharedPreferences.getInstance();
+  final storage = TokenStorage(prefs, useSecureStorage: false);
+  final user = User(
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Tess Tester',
+    email: 'tess@campus.edu',
+    role: role,
+  );
 
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        tokenStorageProvider.overrideWithValue(storage),
+        initialSessionProvider.overrideWithValue(
+          StoredSession(token: 'test-token', user: user.toJson()),
+        ),
         eventsProvider.overrideWith((ref) async => [_demoEvent]),
         ticketsProvider.overrideWith((ref) async => []),
         favoritesProvider.overrideWith((ref) async => []),
@@ -92,5 +100,16 @@ void main() {
     expect(find.text('Switch to Student'), findsOneWidget);
     expect(find.text('Organizer Dashboard'), findsOneWidget);
     expect(find.text('Attendance Rate'), findsOneWidget);
+  });
+
+  testWidgets('no layout overflows on small phone sizes', (tester) async {
+    for (final size in const [
+      Size(320, 568),
+      Size(360, 640),
+      Size(414, 896),
+    ]) {
+      await _pumpApp(tester, size: size);
+      expect(tester.takeException(), isNull, reason: 'size $size');
+    }
   });
 }

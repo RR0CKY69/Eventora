@@ -80,6 +80,8 @@ lib/
 ├── core/
 │   ├── api/                # ApiClient + ApiException
 │   ├── router/             # go_router with auth + role redirects
+│   ├── storage/            # TokenStorage (secure storage on mobile)
+│   ├── notifications/      # NotificationService seam (no-op until FCM)
 │   ├── theme/              # app_colors, app_typography, app_theme, category_style
 │   ├── utils/              # date formatting
 │   └── widgets/            # design system: event_card, event_grid, event_cover,
@@ -124,10 +126,14 @@ server/
 ## Security notes
 
 - Passwords are stored as bcrypt hashes, never in plain text.
+- The JWT is kept in the platform keystore on Android/iOS (flutter_secure_storage);
+  the web demo falls back to SharedPreferences.
 - `.env` holds local secrets and is gitignored; `.env.example` documents the keys.
 - The API validates UUIDs before they reach SQL and uses named parameters.
 - Organizers can only manage events of their own club; admins manage all.
 - CORS is restricted by `CORS_ALLOWED_ORIGINS` (open when unset).
+- Android only permits cleartext HTTP for local development hosts; production
+  traffic must use HTTPS.
 
 ## Design decisions
 

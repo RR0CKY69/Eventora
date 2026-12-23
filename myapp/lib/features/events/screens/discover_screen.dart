@@ -311,7 +311,9 @@ class _Hero extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Row(
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
                     FilledButton(
                       style: FilledButton.styleFrom(
@@ -323,17 +325,18 @@ class _Hero extends StatelessWidget {
                         ),
                       ),
                       onPressed: () => context.go('/events'),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('Explore events'),
-                          SizedBox(width: 6),
-                          Icon(Icons.arrow_forward_rounded, size: 16),
+                          const Text('Explore events'),
+                          if (!isMobile) ...[
+                            const SizedBox(width: 6),
+                            const Icon(Icons.arrow_forward_rounded, size: 16),
+                          ],
                         ],
                       ),
                     ),
-                    if (!isMobile) ...[
-                      const SizedBox(width: 10),
+                    if (!isMobile)
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
@@ -348,7 +351,6 @@ class _Hero extends StatelessWidget {
                         onPressed: () => context.go('/tickets'),
                         child: const Text('My tickets'),
                       ),
-                    ],
                   ],
                 ),
               ],

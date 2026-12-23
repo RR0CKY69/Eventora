@@ -8,6 +8,8 @@ class Ticket {
     required this.startsAt,
     required this.location,
     required this.clubName,
+    this.category = 'other',
+    this.coverUrl,
     this.checkedInAt,
   });
 
@@ -20,6 +22,8 @@ class Ticket {
         startsAt: DateTime.parse(json['starts_at'] as String),
         location: json['location'] as String? ?? '',
         clubName: json['club_name'] as String? ?? '',
+        category: json['category'] as String? ?? 'other',
+        coverUrl: json['cover_url'] as String?,
         checkedInAt: json['checked_in_at'] == null
             ? null
             : DateTime.parse(json['checked_in_at'] as String),
@@ -33,6 +37,8 @@ class Ticket {
   final DateTime startsAt;
   final String location;
   final String clubName;
+  final String category;
+  final String? coverUrl;
   final DateTime? checkedInAt;
 
   bool get isCheckedIn => checkedInAt != null;

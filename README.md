@@ -52,6 +52,15 @@ club communities and attendance into one system.
 - Reusable design system (colors, typography, cards, chips, badges, skeletons)
 - Subtle motion: card hover lifts, favorite pop, page transitions, skeletons
 
+**Mobile (Android / iOS)**
+
+- Native app identity: Eventora launcher icon (adaptive Android icon), brand
+  splash screen, `com.eventora.app` application/bundle id
+- Secure JWT storage in the platform keystore (web keeps `SharedPreferences`)
+- Camera-based QR check-in for organizers (mobile_scanner) with torch and
+  manual code fallback
+- Share-event action, onboarding carousel and phone-optimised navigation
+
 ## User roles
 
 | Role | Capabilities |
@@ -64,7 +73,7 @@ club communities and attendance into one system.
 
 | Layer | Technology |
 | --- | --- |
-| Client (mobile + web) | Flutter 3.50, Dart 3.14, Riverpod 3, go_router, http, qr_flutter |
+| Client (mobile + web) | Flutter 3.50, Dart 3.14, Riverpod 3, go_router, http, qr_flutter, mobile_scanner, flutter_secure_storage, share_plus |
 | API server | Dart, shelf + shelf_router, JWT (dart_jsonwebtoken), bcrypt |
 | Database | PostgreSQL on [Neon](https://neon.tech) |
 | Tooling | flutter_test, dart test, flutter_lints, lints |
@@ -199,6 +208,18 @@ flutter run --dart-define=API_URL=http://10.0.2.2:8080
 > `CORS_ALLOWED_ORIGINS`. Alternatively set `CORS_ALLOWED_ORIGINS=*` in
 > `server/.env` during development.
 
+### 4. Mobile (Android / iOS)
+
+The app is mobile-ready: adaptive icon, splash, secure storage, camera scanner
+and a `com.eventora.app` application id.
+
+```powershell
+flutter run        # Android emulator/device (API defaults to 10.0.2.2)
+```
+
+Full guide (emulator setup, physical phone, API URLs, APK/AAB builds, signing,
+iOS preparation, QR scanner): see [`docs/mobile.md`](docs/mobile.md).
+
 ## Test commands
 
 ```powershell
@@ -214,6 +235,9 @@ flutter test
 flutter build web
 ```
 
+See [`docs/testing.md`](docs/testing.md) for what the tests cover, integration
+tests on a device, and the manual QA checklist.
+
 ## GitHub repository
 
 - Repository: https://github.com/RR0CKY69/Eventora
@@ -224,6 +248,8 @@ flutter build web
 - [x] Sprint 1 - foundation: auth, events, RSVP/tickets, responsive shell
 - [x] Sprint 2 - organizer dashboard, event CRUD, favorites, club follows,
       full Eventora UI redesign (web + mobile)
-- [ ] Sprint 3 - camera QR scanning, push notifications, richer analytics
-- [ ] Sprint 4 - club pages with members, event comments, search improvements
+- [x] Sprint 3 - mobile foundation: Android/iOS config, branding, secure
+      storage, onboarding, camera QR check-in, share, ticket filters
+- [ ] Sprint 4 - push notifications, club pages with members, event comments,
+      richer search
 - [ ] Sprint 5 - tests, report and demo polish

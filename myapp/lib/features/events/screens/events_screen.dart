@@ -9,13 +9,34 @@ import '../../../core/widgets/error_state.dart';
 import '../../../core/widgets/event_grid.dart';
 import '../../../core/widgets/loading_state.dart';
 import '../../../core/widgets/search_field.dart';
+import '../models/event.dart';
 import '../providers/events_providers.dart';
 
-class EventsScreen extends ConsumerWidget {
+enum _EventSort { date, popular }
+
+class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends ConsumerState<EventsScreen> {
+  _EventSort _sort = _EventSort.date;
+
+  List<Event> _sorted(List<Event> events) {
+    final list = [...events];
+    switch (_sort) {
+      case _EventSort.date:
+        list.sort((a, b) => a.startsAt.compareTo(b.startsAt));
+      case _EventSort.popular:
+        list.sort((a, b) => b.goingCount.compareTo(a.goingCount));
+    }
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final events = ref.watch(filteredEventsProvider);
     final filters = ref.watch(discoverFiltersProvider);
@@ -30,13 +51,64 @@ class EventsScreen extends ConsumerWidget {
         40,
       ),
       children: [
-        Text('All events', style: theme.textTheme.headlineLarge),
-        const SizedBox(height: 4),
-        Text(
-          'The full campus calendar, in one place.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: AppColors.textSecondary,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('All events', style: theme.textTheme.headlineLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'The full campus calendar, in one place.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            PopupMenuButton<_EventSort>(
+              tooltip: 'Sort events',
+              initialValue: _sort,
+              onSelected: (value) => setState(() => _sort = value),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: _EventSort.date,
+                  child: Text('Sort by date'),
+                ),
+                PopupMenuItem(
+                  value: _EventSort.popular,
+                  child: Text('Most popular'),
+                ),
+              ],
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.swap_vert_rounded, size: 16),
+                    const SizedBox(width: 4),
+                    Text(
+                      _sort == _EventSort.date ? 'Date' : 'Popular',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
         if (isMobile) ...[
@@ -77,31 +149,35 @@ class EventsScreen extends ConsumerWidget {
             message: error.toString(),
             onRetry: () => ref.invalidate(eventsProvider),
           ),
-          data: (list) => list.isEmpty
-              ? EmptyState(
-                  icon: Icons.event_busy_rounded,
-                  title: 'No events found',
-                  message: 'Try a different search or category filter.',
-                  actionLabel: 'Clear filters',
-                  onAction: () {
-                    ref.read(discoverFiltersProvider.notifier)
-                      ..setQuery('')
-                      ..setCategory(null);
-                  },
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${list.length} ${list.length == 1 ? 'event' : 'events'}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    EventGrid(events: list, favoriteIds: favoriteIds),
-                  ],
+          data: (list) {
+            if (list.isEmpty) {
+              return EmptyState(
+                icon: Icons.event_busy_rounded,
+                title: 'No events found',
+                message: 'Try a different search or category filter.',
+                actionLabel: 'Clear filters',
+                onAction: () {
+                  ref.read(discoverFiltersProvider.notifier)
+                    ..setQuery('')
+                    ..setCategory(null);
+                },
+              );
+            }
+            final sorted = _sorted(list);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${sorted.length} ${sorted.length == 1 ? 'event' : 'events'}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
+                const SizedBox(height: 12),
+                EventGrid(events: sorted, favoriteIds: favoriteIds),
+              ],
+            );
+          },
         ),
       ],
     );

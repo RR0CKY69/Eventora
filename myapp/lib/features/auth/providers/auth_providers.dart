@@ -1,15 +1,23 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/storage/token_storage.dart';
 import '../data/auth_repository.dart';
 import '../models/user.dart';
 
 /// Overridden in `main()` with the real instance.
 final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError('sharedPreferencesProvider must be overridden'),
+);
+
+final tokenStorageProvider = Provider<TokenStorage>(
+  (ref) => throw UnimplementedError('tokenStorageProvider must be overridden'),
+);
+
+/// Session restored from storage before the app starts.
+final initialSessionProvider = Provider<StoredSession>(
+  (ref) => StoredSession.empty,
 );
 
 final apiClientProvider = Provider<ApiClient>(
@@ -30,26 +38,21 @@ class AuthState {
 }
 
 class AuthController extends Notifier<AuthState> {
-  static const _tokenKey = 'auth_token';
-  static const _userKey = 'auth_user';
-
   @override
   AuthState build() {
-    final prefs = ref.watch(sharedPreferencesProvider);
-    final token = prefs.getString(_tokenKey);
+    final session = ref.watch(initialSessionProvider);
+    ref.read(apiClientProvider).token = session.token;
 
     User? user;
-    final rawUser = prefs.getString(_userKey);
-    if (rawUser != null) {
+    final storedUser = session.user;
+    if (storedUser != null) {
       try {
-        user = User.fromJson(jsonDecode(rawUser) as Map<String, dynamic>);
-      } on FormatException {
+        user = User.fromJson(storedUser);
+      } catch (_) {
         user = null;
       }
     }
-
-    ref.read(apiClientProvider).token = token;
-    return AuthState(token: token, user: user);
+    return AuthState(token: session.token, user: user);
   }
 
   Future<void> login({required String email, required String password}) async {
@@ -73,18 +76,16 @@ class AuthController extends Notifier<AuthState> {
   Future<void> logout() async {
     ref.read(apiClientProvider).token = null;
     state = const AuthState();
-    final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.remove(_tokenKey);
-    await prefs.remove(_userKey);
+    await ref.read(tokenStorageProvider).clear();
   }
 
   Future<void> _apply(AuthResult result) async {
     ref.read(apiClientProvider).token = result.token;
     state = AuthState(token: result.token, user: result.user);
-
-    final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setString(_tokenKey, result.token);
-    await prefs.setString(_userKey, jsonEncode(result.user.toJson()));
+    await ref.read(tokenStorageProvider).save(
+          token: result.token,
+          user: result.user.toJson(),
+        );
   }
 }
 
