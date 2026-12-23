@@ -17,10 +17,11 @@ The client resolves its API base URL in `lib/core/api/api_client.dart`:
 
 | Target | URL used |
 | --- | --- |
-| Android emulator | `http://10.0.2.2:8080` (host machine) |
-| iOS simulator / web / desktop | `http://localhost:8080` |
-| Physical phone | pass your computer's LAN IP, e.g. `--dart-define=API_URL=http://192.168.1.20:8080` |
-| Production | `--dart-define=API_URL=https://your-api.example.com` |
+| Android emulator (debug) | `http://10.0.2.2:8080` (host machine) |
+| iOS simulator / web / desktop (debug) | `http://localhost:8080` |
+| Release builds without a define | `https://eventora-api-lake.vercel.app` (public HTTPS API) |
+| Physical phone (development) | pass your computer's LAN IP, e.g. `--dart-define=API_URL=http://192.168.1.20:8080` |
+| Any custom environment | `--dart-define=API_URL=https://your-api.example.com` |
 
 `--dart-define` always wins. Never put database credentials in the client - the
 app only talks to the REST API.

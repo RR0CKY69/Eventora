@@ -23,21 +23,29 @@ class AuthRoutes {
       ..post('/register', _register)
       ..post('/login', _login)
       ..get('/me', protected(_me))
+      ..patch('/me', protected(_updateMe))
       ..get('/me/rsvps', protected(_myRsvps))
       ..get('/me/favorites', protected(_myFavorites))
       ..get('/me/clubs', protected(_myClubs));
   }
+
+  /// Roles a visitor may choose at registration. Never `admin`.
+  static const _publicRoles = ['student', 'organizer'];
 
   Future<Response> _register(Request request) async {
     final body = await readJsonBody(request);
     final name = (body['name'] as String?)?.trim() ?? '';
     final email = (body['email'] as String?)?.trim().toLowerCase() ?? '';
     final password = body['password'] as String? ?? '';
+    final role = (body['role'] as String?)?.trim().toLowerCase() ?? 'student';
 
     if (name.isEmpty) throw ApiException(400, 'Name is required');
     if (!email.contains('@')) throw ApiException(400, 'A valid email is required');
     if (password.length < 8) {
       throw ApiException(400, 'Password must be at least 8 characters');
+    }
+    if (!_publicRoles.contains(role)) {
+      throw ApiException(400, 'role must be one of: ${_publicRoles.join(', ')}');
     }
 
     final existing = await db.query(
@@ -51,11 +59,11 @@ class AuthRoutes {
     final hash = BCrypt.hashpw(password, BCrypt.gensalt());
     final rows = await db.query(
       '''
-      INSERT INTO users (name, email, password_hash)
-      VALUES (@name, @email, @hash)
+      INSERT INTO users (name, email, password_hash, role)
+      VALUES (@name, @email, @hash, @role)
       RETURNING $_userColumns
       ''',
-      parameters: {'name': name, 'email': email, 'hash': hash},
+      parameters: {'name': name, 'email': email, 'hash': hash, 'role': role},
     );
 
     final user = rowToJson(rows.first.toColumnMap());
@@ -98,6 +106,65 @@ class AuthRoutes {
     final rows = await db.query(
       'SELECT $_userColumns FROM users WHERE id = @id',
       parameters: {'id': user.id},
+    );
+    if (rows.isEmpty) throw ApiException(404, 'User not found');
+    return jsonResponse(rowToJson(rows.first.toColumnMap()));
+  }
+
+  /// Updates the caller's own profile. Only `name` and `avatar_url` are
+  /// editable - role, email and identity fields are always rejected.
+  Future<Response> _updateMe(Request request) async {
+    final user = request.authUser;
+    final body = await readJsonBody(request);
+
+    const forbidden = [
+      'id',
+      'email',
+      'role',
+      'password',
+      'password_hash',
+      'club_id',
+      'created_at',
+    ];
+    final attempted = body.keys.where(forbidden.contains).toList();
+    if (attempted.isNotEmpty) {
+      throw ApiException(
+        400,
+        'These fields cannot be changed: ${attempted.join(', ')}',
+      );
+    }
+
+    final name = (body['name'] as String?)?.trim();
+    final avatarUrl = (body['avatar_url'] as String?)?.trim();
+    if (name == null && avatarUrl == null) {
+      throw ApiException(400, 'Nothing to update - send name or avatar_url');
+    }
+    if (name != null) {
+      if (name.isEmpty) throw ApiException(400, 'Name cannot be empty');
+      if (name.length > 100) {
+        throw ApiException(400, 'Name is too long (max 100 characters)');
+      }
+    }
+    if (avatarUrl != null && avatarUrl.isNotEmpty) {
+      final uri = Uri.tryParse(avatarUrl);
+      if (uri == null || !uri.hasScheme) {
+        throw ApiException(400, 'avatar_url must be a valid URL');
+      }
+    }
+
+    final rows = await db.query(
+      '''
+      UPDATE users
+      SET name = COALESCE(@name, name),
+          avatar_url = COALESCE(@avatarUrl, avatar_url)
+      WHERE id = @id
+      RETURNING $_userColumns
+      ''',
+      parameters: {
+        'id': user.id,
+        'name': name,
+        'avatarUrl': avatarUrl,
+      },
     );
     if (rows.isEmpty) throw ApiException(404, 'User not found');
     return jsonResponse(rowToJson(rows.first.toColumnMap()));

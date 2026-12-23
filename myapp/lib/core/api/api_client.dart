@@ -16,12 +16,17 @@ class ApiClient {
   static const _envUrl = String.fromEnvironment('API_URL');
 
   /// Environment-specific API base URL:
-  /// - `--dart-define=API_URL=...` always wins (use it for production HTTPS
-  ///   or a physical device pointing at your machine's LAN IP).
-  /// - The Android emulator reaches the host machine at 10.0.2.2.
-  /// - Web, iOS simulator and desktop use localhost.
+  /// - `--dart-define=API_URL=...` always wins (production HTTPS URL, or a
+  ///   LAN IP for a physical device during development).
+  /// - Release builds (APK/AAB/web deployed without a define) use the public
+  ///   HTTPS API - never a localhost address.
+  /// - Debug builds: the Android emulator reaches the host at 10.0.2.2,
+  ///   everything else uses localhost.
+  static const productionUrl = 'https://eventora-api-lake.vercel.app';
+
   static String get defaultBaseUrl {
     if (_envUrl.isNotEmpty) return _envUrl;
+    if (kReleaseMode) return productionUrl;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:8080';
     }
@@ -63,6 +68,16 @@ class ApiClient {
   Future<dynamic> put(String path, {Object? body}) {
     return _send(
       () => _http.put(
+        _uri(path),
+        headers: _headers,
+        body: jsonEncode(body ?? {}),
+      ),
+    );
+  }
+
+  Future<dynamic> patch(String path, {Object? body}) {
+    return _send(
+      () => _http.patch(
         _uri(path),
         headers: _headers,
         body: jsonEncode(body ?? {}),

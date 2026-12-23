@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/models/user.dart';
 import '../../features/auth/providers/auth_providers.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/onboarding_screen.dart';
@@ -12,6 +13,7 @@ import '../../features/events/screens/event_details_screen.dart';
 import '../../features/events/screens/events_screen.dart';
 import '../../features/home/screens/home_shell.dart';
 import '../../features/organizer/screens/analytics_screen.dart';
+import '../../features/organizer/screens/attendees_index_screen.dart';
 import '../../features/organizer/screens/attendees_screen.dart';
 import '../../features/organizer/screens/checkin_screen.dart';
 import '../../features/organizer/screens/dashboard_screen.dart';
@@ -21,6 +23,18 @@ import '../../features/organizer/screens/organizer_shell.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/saved/screens/saved_screen.dart';
 import '../../features/tickets/screens/tickets_screen.dart';
+
+/// Landing route for an authenticated account.
+String homeRouteFor(User? user) =>
+    (user?.isOrganizer ?? false) ? '/organizer/dashboard' : '/discover';
+
+/// Routes that belong to the student portal.
+bool _isStudentArea(String location) =>
+    location == '/discover' ||
+    location.startsWith('/events') ||
+    location == '/tickets' ||
+    location == '/clubs' ||
+    location == '/saved';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _RouterRefresh(ref);
@@ -45,9 +59,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      if (onAuthPage) return '/discover';
-      if (location.startsWith('/organizer') &&
-          !(auth.user?.isOrganizer ?? false)) {
+      // Authenticated: never show the auth pages again.
+      if (onAuthPage) return homeRouteFor(auth.user);
+
+      final organizer = auth.user?.isOrganizer ?? false;
+      if (organizer && _isStudentArea(location)) {
+        return '/organizer/dashboard';
+      }
+      if (!organizer && location.startsWith('/organizer')) {
         return '/discover';
       }
       return null;
@@ -132,6 +151,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => AttendeesScreen(
               eventId: state.pathParameters['id']!,
             ),
+          ),
+          GoRoute(
+            path: '/organizer/attendees',
+            builder: (context, state) => const AttendeesIndexScreen(),
           ),
           GoRoute(
             path: '/organizer/checkin',

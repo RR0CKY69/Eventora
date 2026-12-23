@@ -5,19 +5,34 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_avatar.dart';
 import '../../../core/widgets/stat_card.dart';
-import '../../auth/models/user.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../clubs/providers/clubs_providers.dart';
 import '../../events/providers/events_providers.dart';
+import '../widgets/account_dialogs.dart';
 
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  bool _editHandled = false;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final user = ref.watch(authControllerProvider).user;
     if (user == null) return const SizedBox.shrink();
+
+    if (!_editHandled &&
+        GoRouterState.of(context).uri.queryParameters['edit'] == 'true') {
+      _editHandled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showEditProfileDialog(context);
+      });
+    }
 
     final tickets = ref.watch(ticketsProvider).value ?? const [];
     final favorites = ref.watch(favoritesProvider).value ?? const [];
@@ -107,10 +122,17 @@ class ProfileScreen extends ConsumerWidget {
       child: Column(
         children: [
           _SettingsTile(
+            icon: Icons.edit_outlined,
+            title: 'Edit profile',
+            subtitle: 'Update your display name',
+            onTap: () => showEditProfileDialog(context),
+          ),
+          const Divider(),
+          _SettingsTile(
             icon: Icons.manage_accounts_outlined,
             title: 'Account settings',
             subtitle: 'Name, email and role',
-            onTap: () => _showAccountDialog(context, user),
+            onTap: () => showAccountInfoDialog(context, user),
           ),
           const Divider(),
           _SettingsTile(
@@ -178,36 +200,6 @@ class ProfileScreen extends ConsumerWidget {
       ],
     );
   }
-
-  void _showAccountDialog(BuildContext context, User user) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Account settings'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _DialogRow(label: 'Name', value: user.name),
-            _DialogRow(label: 'Email', value: user.email),
-            _DialogRow(label: 'Role', value: user.role),
-            const SizedBox(height: 12),
-            Text(
-              'Editing your account details is planned for a later sprint.',
-              style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _SettingsTile extends StatelessWidget {
@@ -262,37 +254,6 @@ class _SettingsTile extends StatelessWidget {
             Icons.chevron_right_rounded,
             size: 18,
             color: AppColors.textSecondary,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DialogRow extends StatelessWidget {
-  const _DialogRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 64,
-            child: Text(
-              label,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w500),
-            ),
           ),
         ],
       ),

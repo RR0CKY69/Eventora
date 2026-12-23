@@ -22,6 +22,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   bool _loading = false;
   bool _obscure = true;
+  String _role = 'student';
   String? _error;
 
   @override
@@ -43,6 +44,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             name: _name.text.trim(),
             email: _email.text.trim(),
             password: _password.text,
+            role: _role,
           );
     } on ApiException catch (error) {
       setState(() => _error = error.message);
@@ -57,13 +59,39 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AuthScaffold(
-      title: 'Join Eventora',
-      subtitle: 'Create your student account.',
+      title: 'Create your Eventora account',
+      subtitle: 'Join the campus event community.',
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _RoleCard(
+                    icon: Icons.school_outlined,
+                    title: 'Student',
+                    description:
+                        'Discover campus events, join clubs and manage your tickets.',
+                    selected: _role == 'student',
+                    onTap: () => setState(() => _role = 'student'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _RoleCard(
+                    icon: Icons.campaign_outlined,
+                    title: 'Organizer',
+                    description:
+                        'Create campus events, manage registrations and track attendance.',
+                    selected: _role == 'organizer',
+                    onTap: () => setState(() => _role = 'organizer'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
@@ -161,6 +189,87 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleCard extends StatelessWidget {
+  const _RoleCard({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: selected ? AppColors.lavender : AppColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.primary : AppColors.lavender,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 17,
+                      color: selected ? Colors.white : AppColors.primary,
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 18,
+                    color: selected ? AppColors.primary : AppColors.textSecondary,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(title, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 2),
+              Text(
+                description,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.textSecondary,
+                  fontSize: 11,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

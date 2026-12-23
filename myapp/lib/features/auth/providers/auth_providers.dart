@@ -24,6 +24,10 @@ final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(baseUrl: ApiClient.defaultBaseUrl),
 );
 
+/// Refreshes the cached identity from the backend at startup. Disabled in
+/// tests that provide a static session.
+final sessionRefreshEnabledProvider = Provider<bool>((ref) => true);
+
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepository(ref.watch(apiClientProvider)),
 );
@@ -52,7 +56,34 @@ class AuthController extends Notifier<AuthState> {
         user = null;
       }
     }
+
+    if (session.token != null && ref.read(sessionRefreshEnabledProvider)) {
+      // Confirm the cached identity (role included) against the backend.
+      Future.microtask(_refreshFromServer);
+    }
+
     return AuthState(token: session.token, user: user);
+  }
+
+  Future<void> _refreshFromServer() async {
+    final token = state.token;
+    if (token == null) return;
+    try {
+      final user = await ref.read(authRepositoryProvider).me();
+      state = AuthState(token: token, user: user);
+      await ref.read(tokenStorageProvider).save(token: token, user: user.toJson());
+    } catch (_) {
+      // Keep the cached identity; the API is still the security boundary.
+    }
+  }
+
+  Future<void> updateProfile({String? name}) async {
+    final user = await ref.read(authRepositoryProvider).updateProfile(name: name);
+    final token = state.token;
+    state = AuthState(token: token, user: user);
+    if (token != null) {
+      await ref.read(tokenStorageProvider).save(token: token, user: user.toJson());
+    }
   }
 
   Future<void> login({required String email, required String password}) async {
@@ -66,10 +97,11 @@ class AuthController extends Notifier<AuthState> {
     required String name,
     required String email,
     required String password,
+    String role = 'student',
   }) async {
     final result = await ref
         .read(authRepositoryProvider)
-        .register(name: name, email: email, password: password);
+        .register(name: name, email: email, password: password, role: role);
     await _apply(result);
   }
 

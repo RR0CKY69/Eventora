@@ -32,6 +32,11 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
   DateTime? _endsAt;
   bool _saving = false;
   bool _prefilled = false;
+  bool _dirty = false;
+
+  void _markDirty() {
+    if (!_dirty) setState(() => _dirty = true);
+  }
 
   @override
   void dispose() {
@@ -135,8 +140,36 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       }
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+    return PopScope(
+      canPop: !_dirty || _saving,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final discard = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Discard changes?'),
+            content: const Text('You have unsaved changes to this event.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Keep editing'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.danger,
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Discard'),
+              ),
+            ],
+          ),
+        );
+        if (discard == true && context.mounted) {
+          context.go('/organizer/events');
+        }
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       children: [
         Center(
           child: ConstrainedBox(
@@ -168,6 +201,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                         children: [
                           TextFormField(
                             controller: _title,
+                            onChanged: (_) => _markDirty(),
                             decoration: const InputDecoration(
                               labelText: 'Event title',
                               hintText: 'e.g. Intro to Flutter Workshop',
@@ -180,6 +214,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                           const SizedBox(height: 14),
                           TextFormField(
                             controller: _description,
+                            onChanged: (_) => _markDirty(),
                             maxLines: 4,
                             decoration: const InputDecoration(
                               labelText: 'Description',
@@ -206,6 +241,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                                 onChanged: (value) {
                                   if (value != null) {
                                     setState(() => _category = value);
+                                    _markDirty();
                                   }
                                 },
                               ),
@@ -214,6 +250,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                           const SizedBox(height: 14),
                           TextFormField(
                             controller: _location,
+                            onChanged: (_) => _markDirty(),
                             decoration: const InputDecoration(
                               labelText: 'Location',
                               hintText: 'e.g. Engineering Hall 204',
@@ -232,6 +269,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                                         await _pickDateTime(context, _startsAt);
                                     if (picked != null) {
                                       setState(() => _startsAt = picked);
+                                      _markDirty();
                                     }
                                   },
                                 ),
@@ -246,6 +284,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                                         await _pickDateTime(context, _endsAt);
                                     if (picked != null) {
                                       setState(() => _endsAt = picked);
+                                      _markDirty();
                                     }
                                   },
                                 ),
@@ -255,6 +294,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                           const SizedBox(height: 14),
                           TextFormField(
                             controller: _capacity,
+                            onChanged: (_) => _markDirty(),
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
                               labelText: 'Capacity (optional)',
@@ -322,7 +362,8 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
             ),
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 }

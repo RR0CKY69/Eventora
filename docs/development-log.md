@@ -65,3 +65,33 @@
 
 ### Phase 17 - Documentation & Git
 - README, `docs/mobile.md`, `docs/testing.md`, `db/README.md` updated.
+
+## Session: mobile & web UX correction sprint
+
+- **Safe areas**: both shells now wrap their content in `SafeArea` (top inset
+  respected, bottom handled by the navigation bar's own safe area); verified by
+  a test that asserts the dashboard heading starts below a 24 px status bar
+  inset.
+- **Back navigation**: new `BackGuard` (PopScope-based, Android only - iOS
+  keeps swipe-back, web keeps browser history): nested screens return to the
+  shell home, secondary tabs return to Home, and Home shows
+  "Press back again to exit Eventora." with double-press exit. The event form
+  asks before discarding unsaved changes.
+- **Role separation**: the router now redirects organizers away from the
+  student area (and students away from `/organizer`); login/restart lands on
+  the role's home (`/organizer/dashboard` for organizers). The cached identity
+  is refreshed from `GET /auth/me` at startup so routing follows the backend
+  role. Removed the "Switch to Student" control from the organizer sidebar.
+- **Organizer navigation**: added an Attendees index screen and sidebar item;
+  the organizer mobile shell got a slim top bar with the account menu.
+- **Registration roles**: Student/Organizer selection cards; the backend
+  accepts only `student` or `organizer` (admin rejected) and the organizer role
+  is applied to the new account.
+- **Profile management**: `PATCH /auth/me` (name/avatar_url only, role and
+  identity fields rejected, own account only); the avatar menu now offers
+  View/Edit profile, Account settings and Sign out; the profile page has an
+  Edit profile action with validation, loading and error states, and updates
+  propagate to every header.
+- **Tests**: 33 Flutter tests (role routing, back navigation, double-back exit,
+  form discard, registration roles, profile edit, safe areas, small screens).
+

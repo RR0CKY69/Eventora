@@ -108,7 +108,7 @@ class _StatsGrid extends StatelessWidget {
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= 900
             ? 4
-            : constraints.maxWidth >= 480
+            : constraints.maxWidth >= 360
                 ? 2
                 : 1;
         const spacing = 12.0;

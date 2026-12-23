@@ -33,16 +33,25 @@ class AuthRepository {
     required String name,
     required String email,
     required String password,
+    String role = 'student',
   }) async {
     final json = await _api.post(
       '/auth/register',
-      body: {'name': name, 'email': email, 'password': password},
+      body: {'name': name, 'email': email, 'password': password, 'role': role},
     );
     return AuthResult.fromJson(json as Map<String, dynamic>);
   }
 
   Future<User> me() async {
     final json = await _api.get('/auth/me');
+    return User.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<User> updateProfile({String? name, String? avatarUrl}) async {
+    final json = await _api.patch('/auth/me', body: {
+      'name': ?name,
+      'avatar_url': ?avatarUrl,
+    });
     return User.fromJson(json as Map<String, dynamic>);
   }
 }

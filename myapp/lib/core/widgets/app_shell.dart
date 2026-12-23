@@ -9,6 +9,7 @@ import 'search_field.dart';
 import '../../features/auth/models/user.dart';
 import '../../features/auth/providers/auth_providers.dart';
 import '../../features/events/providers/events_providers.dart';
+import '../../features/profile/widgets/account_dialogs.dart';
 
 class ShellNavItem {
   const ShellNavItem({
@@ -312,6 +313,10 @@ class ProfileMenu extends ConsumerWidget {
         switch (value) {
           case 'profile':
             context.go('/profile');
+          case 'edit':
+            await showEditProfileDialog(context);
+          case 'settings':
+            showAccountInfoDialog(context, user);
           case 'organizer':
             context.go('/organizer/dashboard');
           case 'logout':
@@ -341,7 +346,27 @@ class ProfileMenu extends ConsumerWidget {
             children: [
               Icon(Icons.person_outline_rounded, size: 18),
               SizedBox(width: 10),
-              Text('Profile'),
+              Text('View profile'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'edit',
+          child: Row(
+            children: [
+              Icon(Icons.edit_outlined, size: 18),
+              SizedBox(width: 10),
+              Text('Edit profile'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'settings',
+          child: Row(
+            children: [
+              Icon(Icons.manage_accounts_outlined, size: 18),
+              SizedBox(width: 10),
+              Text('Account settings'),
             ],
           ),
         ),

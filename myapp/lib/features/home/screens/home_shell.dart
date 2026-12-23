@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/app_shell.dart';
+import '../../../core/widgets/back_guard.dart';
 import '../../auth/providers/auth_providers.dart';
 
 /// Responsive shell for the student experience.
@@ -80,41 +81,46 @@ class HomeShell extends ConsumerWidget {
         final wide = constraints.maxWidth >= 1080;
 
         if (!wide) {
-          return Scaffold(
-            body: child,
-            bottomNavigationBar: AppMobileNav(
-              items: _mobileItems,
-              createRoute: organizer ? '/organizer/events/new' : null,
+          return BackGuard(
+            homeRoute: '/discover',
+            child: Scaffold(
+              body: SafeArea(bottom: false, child: child),
+              bottomNavigationBar: AppMobileNav(
+                items: _mobileItems,
+                createRoute: organizer ? '/organizer/events/new' : null,
+              ),
             ),
           );
         }
 
         return Scaffold(
-          body: Row(
-            children: [
-              AppSidebar(
-                items: _primaryItems,
-                secondaryLabel: organizer ? 'Organizer' : null,
-                secondaryItems: organizer
-                    ? const [
-                        ShellNavItem(
-                          icon: Icons.dashboard_outlined,
-                          activeIcon: Icons.dashboard_rounded,
-                          label: 'Dashboard',
-                          route: '/organizer/dashboard',
-                        ),
-                      ]
-                    : const [],
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    const AppTopBar(),
-                    Expanded(child: child),
-                  ],
+          body: SafeArea(
+            child: Row(
+              children: [
+                AppSidebar(
+                  items: _primaryItems,
+                  secondaryLabel: organizer ? 'Organizer' : null,
+                  secondaryItems: organizer
+                      ? const [
+                          ShellNavItem(
+                            icon: Icons.dashboard_outlined,
+                            activeIcon: Icons.dashboard_rounded,
+                            label: 'Dashboard',
+                            route: '/organizer/dashboard',
+                          ),
+                        ]
+                      : const [],
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Column(
+                    children: [
+                      const AppTopBar(),
+                      Expanded(child: child),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
