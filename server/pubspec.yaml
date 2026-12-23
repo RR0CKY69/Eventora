@@ -1,0 +1,21 @@
+name: campus_connect_server
+description: Eventora API - Dart shelf server backed by PostgreSQL (Neon).
+version: 0.1.0
+# repository: https://github.com/my_org/my_repo
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  bcrypt: ^1.2.2
+  dart_jsonwebtoken: ^3.4.2
+  dotenv: ^4.2.0
+  postgres: ^3.8.0
+  shelf: ^1.4.2
+  shelf_router: ^1.1.5
+  uuid: ^4.7.0
+
+dev_dependencies:
+  http: ^1.2.2
+  lints: ^6.0.0
+  test: ^1.25.6

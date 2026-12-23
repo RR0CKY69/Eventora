@@ -1,0 +1,9 @@
+# https://dart.dev/tools/private-files
+# Created by `dart pub`
+.dart_tool/
+
+# Local environment (Neon connection string, JWT secret)
+.env
+
+# Build output
+build/
