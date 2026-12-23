@@ -95,3 +95,36 @@
 - **Tests**: 33 Flutter tests (role routing, back navigation, double-back exit,
   form discard, registration roles, profile edit, safe areas, small screens).
 
+## Session: account, registration and data integrity fixes
+
+Root causes found by inspecting the real API/db/code (not only the UI):
+
+- **Cross-account stale data (critical)**: user-scoped Riverpod providers
+  (tickets, favorites, followed clubs, organizer events, attendees) cached the
+  previous account's data after login/logout because they never depended on the
+  session. They now watch the auth token and rebuild on every session change.
+- **Organizer ownership**: `/events/mine` returned the whole club's events and
+  the backend authorized management by club. Both now use the authenticated
+  creator (`created_by`) - verified live: organizer B gets 403 on A's event,
+  and A sees only their own.
+- **Organizer event creation**: self-registered organizers had no club, so
+  creating an event failed. The event form now has a club selector.
+- **Profile update**: the deployed endpoint works (PATCH 200 verified in
+  production); the client now shows specific messages for 401/404 and
+  re-confirms the identity from the backend after login/registration.
+- **Avatar menu**: the avatar in the mobile discover header was not
+  interactive. `ProfileMenu` now opens the dropdown on desktop and an account
+  bottom sheet on mobile.
+- **Organizer workspace**: new organizers get a welcome empty state; the
+  organizer profile no longer shows student tickets/RSVP history.
+- **Registered badge on event cards** now reflects a real RSVP for the current
+  user and only for that event.
+- **Production probe** confirmed: organizer registration returns
+  `role=organizer`, profile update works, role escalation is rejected (400).
+  One clearly-labelled test event (`PRODTEST EVENT - safe to delete`) remains in
+  production because the old ownership rule blocked its creator from deleting
+  it; it can be removed after this fix is deployed.
+- **Tests**: 38 Flutter tests (added regression tests for zero-ticket new
+  students, event-specific registered state, organizer empty dashboard, avatar
+  sheet, profile error messaging).
+

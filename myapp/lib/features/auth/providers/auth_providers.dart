@@ -91,6 +91,7 @@ class AuthController extends Notifier<AuthState> {
         .read(authRepositoryProvider)
         .login(email: email, password: password);
     await _apply(result);
+    await _confirmIdentity();
   }
 
   Future<void> register({
@@ -103,6 +104,14 @@ class AuthController extends Notifier<AuthState> {
         .read(authRepositoryProvider)
         .register(name: name, email: email, password: password, role: role);
     await _apply(result);
+    await _confirmIdentity();
+  }
+
+  /// Re-reads the identity from the backend so routing follows the stored role,
+  /// not just the local selection.
+  Future<void> _confirmIdentity() async {
+    if (!ref.read(sessionRefreshEnabledProvider)) return;
+    await _refreshFromServer();
   }
 
   Future<void> logout() async {

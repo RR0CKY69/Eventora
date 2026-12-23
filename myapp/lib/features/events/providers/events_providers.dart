@@ -17,13 +17,16 @@ final eventDetailsProvider = FutureProvider.family<Event, String>(
   (ref, id) => ref.watch(eventsRepositoryProvider).byId(id),
 );
 
-final ticketsProvider = FutureProvider<List<Ticket>>(
-  (ref) => ref.watch(eventsRepositoryProvider).myTickets(),
-);
+final ticketsProvider = FutureProvider<List<Ticket>>((ref) {
+  // Rebuild whenever the session changes so one account never sees another's data.
+  ref.watch(authControllerProvider.select((state) => state.token));
+  return ref.watch(eventsRepositoryProvider).myTickets();
+});
 
-final favoritesProvider = FutureProvider<List<Event>>(
-  (ref) => ref.watch(eventsRepositoryProvider).favorites(),
-);
+final favoritesProvider = FutureProvider<List<Event>>((ref) {
+  ref.watch(authControllerProvider.select((state) => state.token));
+  return ref.watch(eventsRepositoryProvider).favorites();
+});
 
 final favoriteIdsProvider = Provider<Set<String>>(
   (ref) =>

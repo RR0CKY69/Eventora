@@ -24,6 +24,13 @@ class EventGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final registeredIds = ref
+            .watch(ticketsProvider)
+            .value
+            ?.map((ticket) => ticket.eventId)
+            .toSet() ??
+        const <String>{};
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth >= 980
@@ -44,6 +51,7 @@ class EventGrid extends ConsumerWidget {
                 child: EventCard(
                   event: event,
                   isFavorite: favoriteIds.contains(event.id),
+                  isRegistered: registeredIds.contains(event.id),
                   onFavoriteToggle: () => toggleFavorite(ref, event.id),
                   onTap: () => context.push('/events/${event.id}'),
                 ),

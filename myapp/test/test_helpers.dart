@@ -4,6 +4,7 @@ import 'package:campus_connect/features/auth/models/user.dart';
 import 'package:campus_connect/features/auth/providers/auth_providers.dart';
 import 'package:campus_connect/features/clubs/providers/clubs_providers.dart';
 import 'package:campus_connect/features/events/models/event.dart';
+import 'package:campus_connect/features/events/models/ticket.dart';
 import 'package:campus_connect/features/events/providers/events_providers.dart';
 import 'package:campus_connect/features/organizer/providers/organizer_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +36,9 @@ Future<void> pumpEventoraApp(
   String role = 'student',
   Size size = const Size(412, 915),
   bool authenticated = true,
+  List<Event>? events,
+  List<Event>? organizerEvents,
+  List<Ticket> tickets = const [],
   List<Override> overrides = const [],
 }) async {
   tester.view.physicalSize = size;
@@ -56,13 +60,14 @@ Future<void> pumpEventoraApp(
               ? StoredSession(token: 'test-token', user: demoUser(role: role).toJson())
               : StoredSession.empty,
         ),
-        eventsProvider.overrideWith((ref) async => [demoEvent]),
+        eventsProvider.overrideWith((ref) async => events ?? [demoEvent]),
         eventDetailsProvider.overrideWith((ref, id) async => demoEvent),
-        ticketsProvider.overrideWith((ref) async => []),
+        ticketsProvider.overrideWith((ref) async => tickets),
         favoritesProvider.overrideWith((ref) async => []),
         followedClubsProvider.overrideWith((ref) async => []),
         clubsProvider.overrideWith((ref) async => []),
-        organizerEventsProvider.overrideWith((ref) async => [demoEvent]),
+        organizerEventsProvider
+            .overrideWith((ref) async => organizerEvents ?? [demoEvent]),
         ...overrides,
       ],
       child: const CampusConnectApp(),

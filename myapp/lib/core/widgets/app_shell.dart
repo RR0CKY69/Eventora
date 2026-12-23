@@ -303,6 +303,18 @@ class ProfileMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final narrow = MediaQuery.sizeOf(context).width < 720;
+    if (narrow) {
+      return InkWell(
+        onTap: () => showProfileMenuSheet(context, ref, user),
+        customBorder: const CircleBorder(),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: AppAvatar(name: user.name, size: 40),
+        ),
+      );
+    }
+
     final theme = Theme.of(context);
     return PopupMenuButton<String>(
       tooltip: 'Account',
@@ -431,6 +443,86 @@ class ProfileMenu extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Mobile account menu (bottom sheet) - the narrow-screen counterpart of the
+/// avatar dropdown.
+Future<void> showProfileMenuSheet(
+  BuildContext context,
+  WidgetRef ref,
+  User user,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) {
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: AppAvatar(name: user.name, size: 44),
+              title: Text(
+                user.name,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(user.email),
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.person_outline_rounded),
+              title: const Text('View profile'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                context.go('/profile');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Edit profile'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                showEditProfileDialog(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.manage_accounts_outlined),
+              title: const Text('Account settings'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                showAccountInfoDialog(context, user);
+              },
+            ),
+            if (user.isOrganizer)
+              ListTile(
+                leading: const Icon(Icons.dashboard_outlined),
+                title: const Text('Organizer dashboard'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  context.go('/organizer/dashboard');
+                },
+              ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.logout_rounded, color: AppColors.danger),
+              title: const Text(
+                'Sign out',
+                style: TextStyle(color: AppColors.danger),
+              ),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                ref.read(authControllerProvider.notifier).logout();
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 /// Bottom navigation used on phones, with an optional raised Create action.

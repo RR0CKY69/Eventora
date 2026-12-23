@@ -8,6 +8,8 @@ import '../../../core/theme/category_style.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../events/providers/events_providers.dart';
+import '../../auth/providers/auth_providers.dart';
+import '../../clubs/providers/clubs_providers.dart';
 import '../providers/organizer_providers.dart';
 
 class EventFormScreen extends ConsumerStatefulWidget {
@@ -28,6 +30,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
   final _location = TextEditingController();
   final _capacity = TextEditingController();
   String _category = 'tech';
+  String? _clubId;
   DateTime? _startsAt;
   DateTime? _endsAt;
   bool _saving = false;
@@ -36,6 +39,15 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
 
   void _markDirty() {
     if (!_dirty) setState(() => _dirty = true);
+  }
+
+  /// Club used for a new event: explicit choice, the organizer's club, or the
+  /// first available club.
+  String? _resolveClubId() {
+    final clubs = ref.read(clubsProvider).value ?? const [];
+    return _clubId ??
+        ref.read(authControllerProvider).user?.clubId ??
+        (clubs.isEmpty ? null : clubs.first.id);
   }
 
   @override
@@ -87,6 +99,7 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
         'starts_at': _startsAt!.toUtc().toIso8601String(),
         'ends_at': ?_endsAt?.toUtc().toIso8601String(),
         'capacity': ?capacity,
+        if (!widget.isEditing) 'club_id': _resolveClubId(),
       };
 
       final repository = ref.read(organizerRepositoryProvider);
@@ -119,6 +132,8 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final clubs = ref.watch(clubsProvider).value ?? const [];
+    final selectedClubId = _resolveClubId();
 
     if (widget.isEditing) {
       final details = ref.watch(eventDetailsProvider(widget.eventId!));
@@ -247,6 +262,38 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                               ),
                             ),
                           ),
+                          if (!widget.isEditing) ...[
+                            const SizedBox(height: 14),
+                            InputDecorator(
+                              decoration: const InputDecoration(labelText: 'Club'),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: clubs.any(
+                                    (club) => club.id == selectedClubId,
+                                  )
+                                      ? selectedClubId
+                                      : null,
+                                  isExpanded: true,
+                                  isDense: true,
+                                  hint: const Text('Select a club'),
+                                  items: [
+                                    for (final club in clubs)
+                                      DropdownMenuItem(
+                                        value: club.id,
+                                        child: Text(
+                                          club.name,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: (value) {
+                                    setState(() => _clubId = value);
+                                    _markDirty();
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 14),
                           TextFormField(
                             controller: _location,

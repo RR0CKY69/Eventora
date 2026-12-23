@@ -108,8 +108,7 @@ class EventRoutes {
                WHERE r.event_id = e.id AND r.checked_in_at IS NOT NULL) AS checked_in_count
       FROM events e
       JOIN clubs c ON c.id = e.club_id
-      WHERE e.club_id = (SELECT club_id FROM users WHERE id = @userId)
-         OR e.created_by = @userId
+      WHERE e.created_by = @userId
       ORDER BY e.starts_at DESC
       ''',
       parameters: {'userId': user.id},
@@ -170,13 +169,13 @@ class EventRoutes {
     final body = await readJsonBody(request);
 
     final existing = await db.query(
-      'SELECT club_id FROM events WHERE id = @id',
+      'SELECT created_by FROM events WHERE id = @id',
       parameters: {'id': id},
     );
     if (existing.isEmpty) throw ApiException(404, 'Event not found');
-    await _requireClubAccess(
+    await _requireEventOwnership(
       user,
-      existing.first.toColumnMap()['club_id'] as String,
+      existing.first.toColumnMap()['created_by'] as String?,
     );
 
     final input = _parseEventInput(body);
@@ -210,13 +209,13 @@ class EventRoutes {
     final id = requireUuid(request.params['id']);
 
     final existing = await db.query(
-      'SELECT club_id FROM events WHERE id = @id',
+      'SELECT created_by FROM events WHERE id = @id',
       parameters: {'id': id},
     );
     if (existing.isEmpty) throw ApiException(404, 'Event not found');
-    await _requireClubAccess(
+    await _requireEventOwnership(
       user,
-      existing.first.toColumnMap()['club_id'] as String,
+      existing.first.toColumnMap()['created_by'] as String?,
     );
 
     await db.query('DELETE FROM events WHERE id = @id', parameters: {'id': id});
@@ -228,13 +227,13 @@ class EventRoutes {
     final eventId = requireUuid(request.params['id']);
 
     final existing = await db.query(
-      'SELECT club_id FROM events WHERE id = @id',
+      'SELECT created_by FROM events WHERE id = @id',
       parameters: {'id': eventId},
     );
     if (existing.isEmpty) throw ApiException(404, 'Event not found');
-    await _requireClubAccess(
+    await _requireEventOwnership(
       user,
-      existing.first.toColumnMap()['club_id'] as String,
+      existing.first.toColumnMap()['created_by'] as String?,
     );
 
     final rows = await db.query(
@@ -367,16 +366,11 @@ class EventRoutes {
     return jsonResponse({'favorited': false});
   }
 
-  /// Organizers may only manage their own club's events; admins manage all.
-  Future<void> _requireClubAccess(AuthUser user, String clubId) async {
+  /// Organizers may only manage events they created; admins manage all.
+  Future<void> _requireEventOwnership(AuthUser user, String? createdBy) async {
     if (user.role == 'admin') return;
-    final rows = await db.query(
-      'SELECT club_id FROM users WHERE id = @id',
-      parameters: {'id': user.id},
-    );
-    final ownClub = rows.first.toColumnMap()['club_id'] as String?;
-    if (ownClub != clubId) {
-      throw ApiException(403, 'You can only manage events of your own club');
+    if (createdBy != user.id) {
+      throw ApiException(403, 'You can only manage events you created');
     }
   }
 

@@ -9,12 +9,17 @@ final organizerRepositoryProvider = Provider<OrganizerRepository>(
   (ref) => OrganizerRepository(ref.watch(apiClientProvider)),
 );
 
-final organizerEventsProvider = FutureProvider<List<Event>>(
-  (ref) => ref.watch(organizerRepositoryProvider).myEvents(),
-);
+final organizerEventsProvider = FutureProvider<List<Event>>((ref) {
+  // Rebuild whenever the session changes so events never leak between accounts.
+  ref.watch(authControllerProvider.select((state) => state.token));
+  return ref.watch(organizerRepositoryProvider).myEvents();
+});
 
 final attendeesProvider = FutureProvider.family<List<Attendee>, String>(
-  (ref, eventId) => ref.watch(organizerRepositoryProvider).attendees(eventId),
+  (ref, eventId) {
+    ref.watch(authControllerProvider.select((state) => state.token));
+    return ref.watch(organizerRepositoryProvider).attendees(eventId);
+  },
 );
 
 class OrganizerStats {

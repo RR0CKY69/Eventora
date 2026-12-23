@@ -12,12 +12,14 @@ class EventCard extends StatefulWidget {
     required this.event,
     this.onTap,
     this.isFavorite = false,
+    this.isRegistered = false,
     this.onFavoriteToggle,
   });
 
   final Event event;
   final VoidCallback? onTap;
   final bool isFavorite;
+  final bool isRegistered;
   final VoidCallback? onFavoriteToggle;
 
   @override
@@ -74,6 +76,40 @@ class _EventCardState extends State<EventCard> {
                         child: _FavoriteButton(
                           isFavorite: widget.isFavorite,
                           onPressed: widget.onFavoriteToggle!,
+                        ),
+                      ),
+                    if (widget.isRegistered)
+                      Positioned(
+                        left: 12,
+                        bottom: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.mintSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.check_circle_rounded,
+                                size: 12,
+                                color: Color(0xFF0E9F6E),
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'Registered',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF0E9F6E),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ],

@@ -12,9 +12,11 @@ final clubsProvider = FutureProvider<List<Club>>(
   (ref) => ref.watch(clubsRepositoryProvider).list(),
 );
 
-final followedClubsProvider = FutureProvider<List<Club>>(
-  (ref) => ref.watch(clubsRepositoryProvider).followed(),
-);
+final followedClubsProvider = FutureProvider<List<Club>>((ref) {
+  // Rebuild whenever the session changes so follows never leak between accounts.
+  ref.watch(authControllerProvider.select((state) => state.token));
+  return ref.watch(clubsRepositoryProvider).followed();
+});
 
 final followedClubIdsProvider = Provider<Set<String>>(
   (ref) =>

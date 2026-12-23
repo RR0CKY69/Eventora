@@ -6,7 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/category_style.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/app_avatar.dart';
+import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/category_chip.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_state.dart';
@@ -100,7 +100,7 @@ class _PageHeader extends ConsumerWidget {
               ],
             ),
           ),
-          if (user != null) AppAvatar(name: user.name),
+          if (user != null) ProfileMenu(user: user),
         ],
       );
     }

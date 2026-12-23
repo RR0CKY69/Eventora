@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_avatar.dart';
 import '../../../core/widgets/stat_card.dart';
+import '../../auth/models/user.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../clubs/providers/clubs_providers.dart';
 import '../../events/providers/events_providers.dart';
+import '../../organizer/providers/organizer_providers.dart';
 import '../widgets/account_dialogs.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -22,7 +24,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final user = ref.watch(authControllerProvider).user;
     if (user == null) return const SizedBox.shrink();
 
@@ -34,9 +35,166 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       });
     }
 
+    return user.isOrganizer
+        ? _OrganizerProfile(user: user)
+        : _StudentProfile(user: user);
+  }
+}
+
+class _StudentProfile extends ConsumerWidget {
+  const _StudentProfile({required this.user});
+
+  final User user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final tickets = ref.watch(ticketsProvider).value ?? const [];
     final favorites = ref.watch(favoritesProvider).value ?? const [];
     final followed = ref.watch(followedClubsProvider).value ?? const [];
+
+    return _ProfileLayout(
+      user: user,
+      stats: [
+        _StatData(
+          icon: Icons.event_available_rounded,
+          value: '${tickets.length}',
+          label: 'Events joined',
+          color: AppColors.primary,
+          soft: AppColors.lavender,
+        ),
+        _StatData(
+          icon: Icons.favorite_rounded,
+          value: '${favorites.length}',
+          label: 'Saved',
+          color: const Color(0xFF0E9F6E),
+          soft: AppColors.mintSoft,
+        ),
+        _StatData(
+          icon: Icons.groups_rounded,
+          value: '${followed.length}',
+          label: 'Clubs',
+          color: AppColors.primary,
+          soft: AppColors.lavender,
+        ),
+      ],
+      tiles: [
+        _TileData(
+          icon: Icons.confirmation_number_outlined,
+          title: 'My RSVPs & tickets',
+          trailing: '${tickets.length}',
+          onTap: () => context.go('/tickets'),
+        ),
+        _TileData(
+          icon: Icons.favorite_border_rounded,
+          title: 'Favorite events',
+          trailing: '${favorites.length}',
+          onTap: () => context.go('/saved'),
+        ),
+        _TileData(
+          icon: Icons.groups_outlined,
+          title: 'Followed clubs',
+          trailing: '${followed.length}',
+          onTap: () => context.go('/clubs'),
+        ),
+      ],
+    );
+  }
+}
+
+class _OrganizerProfile extends ConsumerWidget {
+  const _OrganizerProfile({required this.user});
+
+  final User user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(organizerStatsProvider);
+
+    return _ProfileLayout(
+      user: user,
+      stats: [
+        _StatData(
+          icon: Icons.event_rounded,
+          value: '${stats.totalEvents}',
+          label: 'My events',
+          color: AppColors.primary,
+          soft: AppColors.lavender,
+        ),
+        _StatData(
+          icon: Icons.groups_rounded,
+          value: '${stats.totalRegistrations}',
+          label: 'Registrations',
+          color: AppColors.primary,
+          soft: AppColors.lavender,
+        ),
+        _StatData(
+          icon: Icons.check_circle_rounded,
+          value: '${stats.checkedIn}',
+          label: 'Checked in',
+          color: const Color(0xFF0E9F6E),
+          soft: AppColors.mintSoft,
+        ),
+      ],
+      tiles: [
+        _TileData(
+          icon: Icons.dashboard_outlined,
+          title: 'Organizer dashboard',
+          onTap: () => context.go('/organizer/dashboard'),
+        ),
+        _TileData(
+          icon: Icons.event_outlined,
+          title: 'My events',
+          onTap: () => context.go('/organizer/events'),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatData {
+  const _StatData({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.color,
+    required this.soft,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+  final Color soft;
+}
+
+class _TileData {
+  const _TileData({
+    required this.icon,
+    required this.title,
+    this.trailing,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? trailing;
+  final VoidCallback? onTap;
+}
+
+class _ProfileLayout extends ConsumerWidget {
+  const _ProfileLayout({
+    required this.user,
+    required this.stats,
+    required this.tiles,
+  });
+
+  final User user;
+  final List<_StatData> stats;
+  final List<_TileData> tiles;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final isMobile = MediaQuery.sizeOf(context).width < 720;
     final wide = MediaQuery.sizeOf(context).width >= 1100;
 
@@ -62,16 +220,34 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Chip(
-                        label: Text(user.isOrganizer ? 'Organizer' : 'Student'),
-                        visualDensity: VisualDensity.compact,
-                        backgroundColor: AppColors.lavender,
-                        side: BorderSide.none,
-                        labelStyle: const TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          Chip(
+                            label: Text(
+                              user.isOrganizer ? 'Organizer' : 'Student',
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            backgroundColor: AppColors.lavender,
+                            side: BorderSide.none,
+                            labelStyle: const TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 30),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                              textStyle: const TextStyle(fontSize: 12),
+                            ),
+                            onPressed: () => showEditProfileDialog(context),
+                            icon: const Icon(Icons.edit_outlined, size: 14),
+                            label: const Text('Edit profile'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -81,35 +257,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 20),
             Row(
               children: [
-                Expanded(
-                  child: StatCard(
-                    icon: Icons.event_available_rounded,
-                    value: '${tickets.length}',
-                    label: 'Events joined',
-                    color: AppColors.primary,
-                    soft: AppColors.lavender,
+                for (var i = 0; i < stats.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: StatCard(
+                      icon: stats[i].icon,
+                      value: stats[i].value,
+                      label: stats[i].label,
+                      color: stats[i].color,
+                      soft: stats[i].soft,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: StatCard(
-                    icon: Icons.favorite_rounded,
-                    value: '${favorites.length}',
-                    label: 'Saved',
-                    color: const Color(0xFF0E9F6E),
-                    soft: AppColors.mintSoft,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: StatCard(
-                    icon: Icons.groups_rounded,
-                    value: '${followed.length}',
-                    label: 'Clubs',
-                    color: AppColors.primary,
-                    soft: AppColors.lavender,
-                  ),
-                ),
+                ],
               ],
             ),
           ],
@@ -122,39 +281,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Column(
         children: [
           _SettingsTile(
-            icon: Icons.edit_outlined,
-            title: 'Edit profile',
-            subtitle: 'Update your display name',
-            onTap: () => showEditProfileDialog(context),
-          ),
-          const Divider(),
-          _SettingsTile(
             icon: Icons.manage_accounts_outlined,
             title: 'Account settings',
             subtitle: 'Name, email and role',
             onTap: () => showAccountInfoDialog(context, user),
           ),
-          const Divider(),
-          _SettingsTile(
-            icon: Icons.confirmation_number_outlined,
-            title: 'My RSVPs & tickets',
-            trailing: '${tickets.length}',
-            onTap: () => context.go('/tickets'),
-          ),
-          const Divider(),
-          _SettingsTile(
-            icon: Icons.favorite_border_rounded,
-            title: 'Favorite events',
-            trailing: '${favorites.length}',
-            onTap: () => context.go('/saved'),
-          ),
-          const Divider(),
-          _SettingsTile(
-            icon: Icons.groups_outlined,
-            title: 'Followed clubs',
-            trailing: '${followed.length}',
-            onTap: () => context.go('/clubs'),
-          ),
+          for (final tile in tiles) ...[
+            const Divider(),
+            _SettingsTile(
+              icon: tile.icon,
+              title: tile.title,
+              trailing: tile.trailing,
+              onTap: tile.onTap,
+            ),
+          ],
           const Divider(),
           _SettingsTile(
             icon: Icons.logout_rounded,

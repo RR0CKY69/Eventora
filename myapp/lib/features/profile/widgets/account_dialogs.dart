@@ -87,7 +87,14 @@ class _EditProfileDialogState extends ConsumerState<_EditProfileDialog> {
       Navigator.of(context).pop();
       messenger.showSnackBar(const SnackBar(content: Text('Profile updated.')));
     } on ApiException catch (error) {
-      setState(() => _error = error.message);
+      setState(() {
+        _error = switch (error.statusCode) {
+          401 => 'Your session has expired. Please sign out and sign in again.',
+          404 => 'Profile editing is not available on this server yet. '
+              'Please try again after the next deployment.',
+          _ => error.message,
+        };
+      });
     } catch (_) {
       setState(() => _error = 'Could not update your profile. Check your connection.');
     } finally {

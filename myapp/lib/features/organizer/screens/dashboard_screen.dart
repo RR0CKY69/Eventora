@@ -75,7 +75,9 @@ class OrganizerDashboardScreen extends ConsumerWidget {
             children: [
               _StatsGrid(stats: stats),
               const SizedBox(height: 20),
-              if (wide)
+              if (list.isEmpty)
+                const _WelcomeCard()
+              else if (wide)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -93,6 +95,59 @@ class OrganizerDashboardScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _WelcomeCard extends StatelessWidget {
+  const _WelcomeCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: AppColors.lavender,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.celebration_rounded,
+                size: 32,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'Welcome to Eventora!',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Your event management workspace is ready. Create your first '
+              'campus event to get started.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: 'Create Your First Event',
+              icon: Icons.add_rounded,
+              onPressed: () => context.go('/organizer/events/new'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
